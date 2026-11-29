@@ -35,8 +35,8 @@ const VOICES = {
 };
 
 // Cost protection: new (not cached) narrations allowed per day
-const DAILY_LIMIT_PER_USER = 15;
-const DAILY_LIMIT_TOTAL = 300;
+const DAILY_LIMIT_PER_USER = 5;
+const DAILY_LIMIT_TOTAL = 30;
 
 // Google accepts at most 5000 bytes per request; stay under it
 const MAX_CHUNK_BYTES = 4500;
