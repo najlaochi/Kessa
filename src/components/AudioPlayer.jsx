@@ -32,9 +32,11 @@ function pickVoice(choice, hasParent, hasKessa) {
     if (choice === 'parent' && hasParent) return 'parent';
     if (choice === 'kessa' && hasKessa) return 'kessa';
     if (choice === 'google' && AI_VOICE_ENABLED) return 'google';
+    if (choice === 'phone' && PHONE_VOICE_ALLOWED) return 'phone';
     if (hasParent) return 'parent';
     if (hasKessa) return 'kessa';
-    return AI_VOICE_ENABLED ? 'google' : 'none';
+    if (AI_VOICE_ENABLED) return 'google';
+    return PHONE_VOICE_ALLOWED ? 'phone' : 'none';
 }
 
 function AudioPlayer({ childName }) {
@@ -230,6 +232,13 @@ function AudioPlayer({ childName }) {
 
         // Order: 1) the parent's recording on this device  2) the admin's uploaded recording
         //        3) personalised AI voice (if enabled)  4) pre-generated audio  5) the phone's own voice
+        // Free voice built into the phone / browser (reads the child's name too)
+        if (choice === 'phone') {
+            music.pause();
+            playWithBrowserVoice();
+            return;
+        }
+
         setPreparing(true);
         try {
             let url = ownRecording;
@@ -334,13 +343,15 @@ function AudioPlayer({ childName }) {
     const voiceOptions = [
         hasParentVoice && 'parent',
         hasKessaVoice && 'kessa',
-        AI_VOICE_ENABLED && 'google'
+        AI_VOICE_ENABLED && 'google',
+        PHONE_VOICE_ALLOWED && 'phone'
     ].filter(Boolean);
     const activeVoice = pickVoice(voiceChoice, hasParentVoice, hasKessaVoice);
     const VOICE_LABELS = {
         parent: t('💜 Your voice', '💜 صوتك'),
         kessa: t('🌙 Kessa voice', '🌙 صوت قصة'),
-        google: t('✨ Storyteller voice', '✨ صوت الراوية')
+        google: t('✨ Storyteller voice', '✨ صوت الراوية'),
+        phone: t('📱 Free voice', '📱 صوت مجاني')
     };
     const canPlay = hasParentVoice
         || hasKessaVoice
