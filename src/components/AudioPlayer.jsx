@@ -9,8 +9,10 @@ import {
     hasFreeStoriesConfigured,
     isStoryOpen,
     getVersionKey,
-    getKessaNarrationUrl
+    getKessaNarrationUrl,
+    getChildGender
 } from '../services/storyService';
+import { storyArtUrl } from '../data/coloringPages';
 import { getNarrationUrl } from '../services/narrationService';
 import { getRecording } from '../services/recordingStore';
 import audioService from '../services/audioService';
@@ -24,6 +26,16 @@ const AI_VOICE_ENABLED = import.meta.env.VITE_ENABLE_AI_VOICE === 'true';
 // Kessa is told in the parent's voice: without a recording (or AI voice), the story can't play yet.
 // Set VITE_ALLOW_PHONE_VOICE=true to fall back to the phone's built-in voice instead.
 const PHONE_VOICE_ALLOWED = import.meta.env.VITE_ALLOW_PHONE_VOICE === 'true';
+
+/** The voice actually used: the one picked if it is available, else parent → Kessa voice → storyteller. */
+function pickVoice(choice, hasParent, hasKessa) {
+    if (choice === 'parent' && hasParent) return 'parent';
+    if (choice === 'kessa' && hasKessa) return 'kessa';
+    if (choice === 'google' && AI_VOICE_ENABLED) return 'google';
+    if (hasParent) return 'parent';
+    if (hasKessa) return 'kessa';
+    return AI_VOICE_ENABLED ? 'google' : 'none';
+}
 
 function AudioPlayer({ childName }) {
     const [story, setStory] = useState(null);
@@ -209,9 +221,12 @@ function AudioPlayer({ childName }) {
 
         const language = contentLangRef.current;
         const kessaVoice = getKessaNarrationUrl(story, language);
-        const ownRecording = (voiceChoice === 'kessa' && kessaVoice)
-            ? kessaVoice
-            : (parentVoiceUrlRef.current || kessaVoice);
+        const choice = pickVoice(voiceChoice, !!parentVoiceUrlRef.current, !!kessaVoice);
+        const ownRecording = choice === 'google'
+            ? ''
+            : (choice === 'kessa' && kessaVoice)
+                ? kessaVoice
+                : (parentVoiceUrlRef.current || kessaVoice);
 
         // Order: 1) the parent's recording on this device  2) the admin's uploaded recording
         //        3) personalised AI voice (if enabled)  4) pre-generated audio  5) the phone's own voice
@@ -221,7 +236,7 @@ function AudioPlayer({ childName }) {
             if (!url) {
                 try {
                     if (!AI_VOICE_ENABLED) throw new Error('AI voice is off');
-                    url = await getNarrationUrl(storyId, childName, language);
+                    url = await getNarrationUrl(storyId, childName, language, getChildGender());
                 } catch (error) {
                     const pregenerated = story?.[`audioUrl_${language}`];
                     if (!pregenerated) throw error;
@@ -316,6 +331,17 @@ function AudioPlayer({ childName }) {
     }
 
     const hasKessaVoice = !!getKessaNarrationUrl(story, contentLangRef.current);
+    const voiceOptions = [
+        hasParentVoice && 'parent',
+        hasKessaVoice && 'kessa',
+        AI_VOICE_ENABLED && 'google'
+    ].filter(Boolean);
+    const activeVoice = pickVoice(voiceChoice, hasParentVoice, hasKessaVoice);
+    const VOICE_LABELS = {
+        parent: t('💜 Your voice', '💜 صوتك'),
+        kessa: t('🌙 Kessa voice', '🌙 صوت قصة'),
+        google: t('✨ Storyteller voice', '✨ صوت الراوية')
+    };
     const canPlay = hasParentVoice
         || hasKessaVoice
         || AI_VOICE_ENABLED
@@ -332,16 +358,18 @@ function AudioPlayer({ childName }) {
                 {/* Story Header */}
                 <div className="glass-card" style={{ marginBottom: '2rem' }}>
                     <div style={{ textAlign: 'center' }}>
-                        {story.thumbnailUrl && (
+                        {(
                             <img
-                                src={story.thumbnailUrl}
+                                src={storyArtUrl(story, getChildGender())}
                                 alt={story.title}
                                 style={{
                                     width: '100%',
-                                    maxHeight: '300px',
+                                    maxWidth: '420px',
+                                    aspectRatio: '4 / 3',
                                     objectFit: 'cover',
                                     borderRadius: 'var(--radius-lg)',
-                                    marginBottom: '1.5rem'
+                                    marginBottom: '1.5rem',
+                                    background: '#fff'
                                 }}
                             />
                         )}
@@ -444,30 +472,29 @@ function AudioPlayer({ childName }) {
 
                     {/* Parent's own voice, or the Kessa voice */}
                     <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                        {hasParentVoice && hasKessaVoice && !isPlaying && !isPaused && (
-                            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', marginBottom: '1rem', flexWrap: 'wrap' }}>
-                                <button
-                                    className={voiceChoice === 'parent' ? 'btn btn-primary' : 'btn btn-secondary'}
-                                    onClick={() => setVoiceChoice('parent')}
-                                    aria-pressed={voiceChoice === 'parent'}
-                                >
-                                    {t('💜 Your voice', '💜 صوتك')}
-                                </button>
-                                <button
-                                    className={voiceChoice === 'kessa' ? 'btn btn-primary' : 'btn btn-secondary'}
-                                    onClick={() => setVoiceChoice('kessa')}
-                                    aria-pressed={voiceChoice === 'kessa'}
-                                >
-                                    {t('🌙 Kessa voice', '🌙 صوت قصة')}
-                                </button>
+                        {voiceOptions.length > 1 && !isPlaying && !isPaused && (
+                            <div style={{ marginBottom: '1rem' }}>
+                                <p style={{ marginBottom: '0.5rem', opacity: 0.85 }}>{t('Who tells the story?', 'من يحكي القصة؟')}</p>
+                                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                                    {voiceOptions.map((option) => (
+                                        <button
+                                            key={option}
+                                            className={activeVoice === option ? 'btn btn-primary' : 'btn btn-secondary'}
+                                            onClick={() => setVoiceChoice(option)}
+                                            aria-pressed={activeVoice === option}
+                                        >
+                                            {VOICE_LABELS[option]}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         )}
-                        {hasParentVoice && !hasKessaVoice && (
+                        {voiceOptions.length === 1 && hasParentVoice && (
                             <p style={{ marginBottom: '0.75rem', opacity: 0.9 }}>
                                 {t('💜 This story plays in your voice', '💜 هذه القصة تُروى بصوتك')}
                             </p>
                         )}
-                        {!hasParentVoice && hasKessaVoice && (
+                        {voiceOptions.length === 1 && hasKessaVoice && (
                             <p style={{ marginBottom: '0.75rem', opacity: 0.9 }}>
                                 {t('🌙 Told by the Kessa voice — or record it in yours', '🌙 بصوت قصة — أو سجّليها بصوتك')}
                             </p>

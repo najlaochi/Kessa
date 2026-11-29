@@ -43,3 +43,10 @@ export const DEFAULT_SCENES = ['honest', 'friends'];
 export const coloringUrl = (scene, gender) => `/coloring/${scene}-${gender === 'girl' ? 'girl' : 'boy'}.svg`;
 
 export const getColoringScenes = (storyId) => STORY_SCENES[storyId] || DEFAULT_SCENES;
+
+/** Colored picture for a story card / player (a picture uploaded in admin wins). */
+export const storyArtUrl = (story, gender) => {
+    if (story?.thumbnailUrl) return story.thumbnailUrl;
+    const [scene] = getColoringScenes(story?.id);
+    return `/story-art/${scene}-${gender === 'girl' ? 'girl' : 'boy'}.svg`;
+};

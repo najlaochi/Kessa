@@ -10,10 +10,10 @@ const generateNarration = httpsCallable(functions, 'generateNarration', { timeou
  * Get an MP3 URL for this story read with the child's name.
  * Visitors are signed in anonymously so the server can apply fair-use limits.
  */
-export async function getNarrationUrl(storyId, childName, language) {
+export async function getNarrationUrl(storyId, childName, language, gender = 'boy') {
     if (!auth.currentUser) {
         await signInAnonymously(auth);
     }
-    const result = await generateNarration({ storyId, childName, language });
+    const result = await generateNarration({ storyId, childName, language, gender });
     return result.data.url;
 }
