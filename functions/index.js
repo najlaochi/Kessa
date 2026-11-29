@@ -27,9 +27,11 @@ const REGION = 'us-central1';
 
 // Voices: listen to samples at https://cloud.google.com/text-to-speech/docs/voices
 // and replace the names here to change the narrator.
+// Chirp 3: HD voices are Google's most natural voices (warm, story-like).
+// Other female voices to try: Aoede, Kore, Leda, Sulafat, Despina, Callirrhoe.
 const VOICES = {
-    ar: { languageCode: 'ar-XA', name: 'ar-XA-Wavenet-A', speakingRate: 0.9, pitch: 0 },
-    en: { languageCode: 'en-US', name: 'en-US-Neural2-F', speakingRate: 0.9, pitch: 0 },
+    ar: { languageCode: 'ar-XA', name: 'ar-XA-Chirp3-HD-Achernar', speakingRate: 0.92 },
+    en: { languageCode: 'en-US', name: 'en-US-Chirp3-HD-Achernar', speakingRate: 0.92 },
 };
 
 // Cost protection: new (not cached) narrations allowed per day
@@ -128,6 +130,7 @@ export const generateNarration = onCall(
         const { storyId, language } = request.data || {};
         const childName = String(request.data?.childName || '').trim();
         const lang = language === 'ar' ? 'ar' : 'en';
+        const girl = request.data?.gender === 'girl';
 
         if (typeof storyId !== 'string' || !storyId) {
             throw new HttpsError('invalid-argument', 'Missing story.');
@@ -141,9 +144,11 @@ export const generateNarration = onCall(
             throw new HttpsError('not-found', 'Story not found.');
         }
         const story = storySnap.data();
-        const content = lang === 'ar'
+        // Girls hear the girl version (her friends are girls) when the story has one
+        const girlText = girl ? (story[`content_${lang}_girl`] || '').trim() : '';
+        const content = girlText || (lang === 'ar'
             ? (story.content_ar || '')
-            : (story.content_en || story.content || '');
+            : (story.content_en || story.content || ''));
         if (!content.trim()) {
             throw new HttpsError('failed-precondition', 'This story has no text in this language.');
         }
@@ -182,7 +187,6 @@ export const generateNarration = onCall(
                 audioConfig: {
                     audioEncoding: 'MP3',
                     speakingRate: voice.speakingRate,
-                    pitch: voice.pitch,
                     sampleRateHertz: 24000,
                 },
             });

@@ -6,8 +6,10 @@ import {
     isStoryOpen,
     getStoryTitle,
     replaceHeroName,
-    joinWaitlist
+    joinWaitlist,
+    getChildGender
 } from '../services/storyService';
+import { storyArtUrl } from '../data/coloringPages';
 
 /** Email box: "tell me when new stories arrive" */
 export function WaitlistForm({ language }) {
@@ -73,6 +75,7 @@ function StoryList({ childName }) {
     const navigate = useNavigate();
     const language = localStorage.getItem('language') || 'en';
     const isArabic = language === 'ar';
+    const gender = getChildGender();
 
     useEffect(() => {
         if (!childName) {
@@ -124,16 +127,22 @@ function StoryList({ childName }) {
                         <h3>{isArabic ? '📝 لا توجد قصص بعد' : '📝 No stories yet'}</h3>
                     </div>
                 ) : (
-                    <div className="card-grid">
+                    <div className="card-grid story-grid">
                         {stories.map((story) => {
                             const open = isStoryOpen(story, freeConfigured);
                             return (
                                 <div
                                     key={story.id}
-                                    className="story-card"
+                                    className="story-card story-card-art"
                                     onClick={() => openStory(story)}
-                                    style={{ opacity: open ? 1 : 0.6 }}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(e) => { if (e.key === 'Enter') openStory(story); }}
                                 >
+                                    <div className="story-art">
+                                        <img src={storyArtUrl(story, gender)} alt="" loading="lazy" style={{ filter: open ? 'none' : 'grayscale(0.7)' }} />
+                                        {!open && <span className="story-art-lock">🔒</span>}
+                                    </div>
                                     <h3 className="story-card-title">
                                         {replaceHeroName(getStoryTitle(story, language), childName) || (isArabic ? 'قصة' : 'Story')}
                                     </h3>

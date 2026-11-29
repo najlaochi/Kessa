@@ -308,6 +308,56 @@ select {
   line-height: 1.4;
 }
 
+/* Story cards with a picture */
+.story-card-art {
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-md);
+}
+
+.story-art {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: var(--spacing-sm);
+  aspect-ratio: 4 / 3;
+  background: #fff;
+}
+
+.story-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--transition-base);
+}
+
+.story-card-art:hover .story-art img {
+  transform: scale(1.05);
+}
+
+.story-art-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  background: rgba(20, 16, 50, 0.35);
+}
+
+.story-card-art .story-card-title {
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 600px) {
+  .card-grid.story-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-sm);
+  }
+  .story-card-art .story-card-title { font-size: 1rem; }
+  .story-card-art .story-card-desc { font-size: 0.8rem; }
+}
+
 /* Loading Animation */
 .loading {
   display: flex;
